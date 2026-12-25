@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b132b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Aplikacja Anetki" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.jpg" />
+  <title>Aplikacja Anetki</title>
+  <style>
+    :root {
+      --bg: #0b132b;
+      --card: rgba(255, 255, 255, 0.06);
+      --border: rgba(212, 175, 55, 0.35);
+      --gold: #d4af37;
+      --gold-light: #f6e29c;
+      --red: #b22234;
+      --text: #f8f9fa;
+      --muted: #b8c2d6;
+      --ok: #2ecc71;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #1c2541 0%, #0b132b 65%, #060b19 100%);
+      color: var(--text); min-height: 100vh; overflow-x: hidden;
+    }
+    .snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .flake {
+      position: absolute; top: -10px; color: rgba(255,255,255,0.45);
+      animation: fall linear infinite; user-select: none;
+    }
+    @keyframes fall {
+      to { transform: translateY(110vh) rotate(360deg); }
+    }
+    .wrap { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding: 20px 16px 60px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+      padding: 18px; margin-bottom: 16px; backdrop-filter: blur(10px);
+    }
+    h1 {
+      font-size: 26px; margin: 6px 0 4px; text-align: center;
+      background: linear-gradient(90deg, var(--gold-light), var(--gold));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      cursor: pointer; user-select: none;
+    }
+    .badge {
+      display: inline-block; font-size: 12px; color: var(--gold-light);
+      border: 1px solid var(--border); border-radius: 99px; padding: 4px 12px; margin-bottom: 6px;
+    }
+    .center { text-align: center; }
+    .muted { color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .sub-timer {
+      margin-top: 10px; padding: 10px; border-radius: 12px;
+      background: rgba(212,175,55,0.1); border: 1px solid var(--border);
+      font-size: 13px; color: var(--gold-light);
+    }
+    .sub-timer b { display: block; font-size: 15px; margin-top: 2px; color: #fff; }
+    input, textarea, select {
+      width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(11,19,43,0.85); color: #fff; font-size: 15px; margin-top: 8px;
+      font-family: inherit;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    button {
+      width: 100%; padding: 13px 16px; border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 10px;
+      transition: transform .12s, opacity .12s;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-gold { background: linear-gradient(135deg, var(--gold-light), var(--gold)); color: #0b132b; }
+    .btn-ghost { background: rgba(255,255,255,0.08); color: #fff; border: 1px solid rgba(255,255,255,0.18); }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-sm { padding: 8px 12px; font-size: 13px; margin-top: 6px; width: auto; }
+    .surprise-head { display: flex; align-items: center; gap: 12px; }
+    .gift-icon {
+      width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+      font-size: 24px; background: rgba(212,175,55,0.16); border: 1px solid var(--border); flex-shrink: 0;
+    }
+    .countdown { font-size: 18px; font-weight: 700; color: var(--gold-light); margin: 10px 0 4px; }
+    .pulse { animation: pulse 1.6s infinite; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(212,175,55,0.5); } 50% { box-shadow: 0 0 22px 4px rgba(212,175,55,0.35); } }
+    .status-list { margin-top: 14px; border-left: 2px solid rgba(255,255,255,0.15); padding-left: 14px; }
+    .status-item { position: relative; padding: 6px 0; font-size: 13px; color: var(--muted); }
+    .status-item::before {
+      content: ""; position: absolute; left: -20px; top: 10px; width: 10px; height: 10px;
+      border-radius: 50%; background: #2c3a5e; border: 2px solid #0b132b;
+    }
+    .status-item.done { color: #d6e0f0; }
+    .status-item.done::before { background: var(--gold); }
+    .status-item.active { color: var(--gold-light); font-weight: 700; }
+    .status-item.active::before { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .hidden { display: none !important; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .tabs button { margin-top: 0; padding: 10px; font-size: 13px; }
+    .err { color: #ff8a8a; font-size: 13px; margin-top: 6px; }
+    .ok { color: #7bed9f; font-size: 13px; margin-top: 6px; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(6,11,25,0.92); z-index: 20;
+      display: grid; place-items: center; padding: 16px; overflow-y: auto;
+    }
+    .modal { width: 100%; max-width: 480px; }
+    .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
+    .conf { position: absolute; width: 8px; height: 12px; top: -12px; animation: cf 2.4s ease-out forwards; }
+    @keyframes cf { to { transform: translateY(105vh) rotate(720deg); opacity: 0; } }
+    .reply-box {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+      background: rgba(46,204,113,0.12); border: 1px solid rgba(46,204,113,0.35); font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="snow" id="snow"></div>
+  <div class="confetti" id="confetti"></div>
+
+  <div class="wrap">
+    <!-- EKRAN KODU SUBSKRYPCJI -->
+    <div id="screenCode" class="card center hidden" style="margin-top: 12vh;">
+      <div class="gift-icon" style="margin: 0 auto 10px; width: 64px; height: 64px; font-size: 34px;">🎁</div>
+      <h1 class="appTitleTap">Aplikacja Anetki</h1>
+      <p class="muted">Wpisz kod subskrypcji ważnej do 31 stycznia 2027 roku.</p>
+      <input id="codeInput" type="password" inputmode="numeric" placeholder="Kod subskrypcji" />
+      <div id="codeErr" class="err"></div>
+      <button class="btn-gold" id="codeBtn">Aktywuj subskrypcję</button>
+    </div>
+
+    <!-- EKRAN POWITALNY -->
+    <div id="screenWelcome" class="card center hidden" style="margin-top: 6vh;">
+      <div style="font-size: 46px; margin-bottom: 6px;">🎄✨</div>
+      <h1 id="welcomeTitle">Wesołych Świąt Anetko!</h1>
+      <p id="welcomeText" class="muted" style="white-space: pre-line; text-align: left;"></p>
+      <button class="btn-gold" id="welcomeNext">Przejdź do aplikacji ✨</button>
+    </div>
+
+    <!-- JEDNORAZOWE PYTANIE -->
+    <div id="screenQuestion" class="card center hidden" style="margin-top: 14vh;">
+      <div style="font-size: 38px; margin-bottom: 6px;">🔐</div>
+      <h2 style="margin: 0 0 8px; color: var(--gold-light);">Szybka weryfikacja</h2>
+      <p class="muted">Kiedy Twój mąż wypełnia obowiązki?</p>
+      <input id="qInput" type="text" placeholder="Wpisz odpowiedź..." />
+      <div id="qErr" class="err"></div>
+      <button class="btn-gold" id="qBtn">Zatwierdź</button>
+    </div>
+
+    <!-- GŁÓWNY EKRAN -->
+    <div id="screenMain" class="hidden">
+      <div class="center" style="margin-bottom: 14px;">
+        <span class="badge">Aplikacja dedykowana Anetce</span>
+        <h1 class="appTitleTap">Aplikacja Anetki</h1>
+        <div class="sub-timer">
+          Subskrypcja ważna do 31.01.2027
+          <b id="subCountdown">Liczenie...</b>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="muted" style="margin: 0 0 8px;">Aplikacja umożliwia wygenerowanie 5 voucherów na tajemnicze niespodzianki. Data odblokowania kolejnego generowania voucheru ujawniana jest dopiero po rozpakowaniu poprzedniego.</p>
+        <p class="muted" style="margin: 0 0 8px;">Aplikacja umożliwia również w każdym tygodniu stworzenie jednego specjalnego zadania dla męża i śledzenie statusu jego realizacji.</p>
+        <p class="muted" style="margin: 0;">Deweloper tej aplikacji o pseudonimie „Mąż” bierze także pod uwagę rozbudowę aplikacji o jedną dodatkową funkcję, która być może zostanie dodana 1 stycznia 2027 roku.</p>
+      </div>
+
+      <div id="surprisesContainer"></div>
+
+      <!-- ZADANIE DLA MĘŻA -->
+      <div class="card">
+        <h2 style="margin: 0 0 6px; font-size: 18px; color: var(--gold-light);">📋 Zadanie dla męża na najbliższy tydzień</h2>
+        <p class="muted" style="margin: 0 0 8px; font-size: 12px;">Pole odblokowuje się na nowe zadanie w każdą niedzielę o 16:00.</p>
+        <div id="taskArea"></div>
+        <div class="status-list" id="taskStatuses"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LOGOWANIA ADMINA -->
+  <div id="adminLoginModal" class="modal-bg hidden">
+    <div class="card modal">
+      <h2 style="margin: 0 0 8px; color: var(--gold-light);">Panel Męża — logowanie</h2>
+      <input id="adminEmail" type="email" placeholder="Twój e-mail" />
+      <input id="adminPass" type="password" placeholder="Hasło" />
+      <div id="adminLoginErr" class="err"></div>
+      <button class="btn-gold" id="adminLoginBtn">Zaloguj</button>
+      <button class="btn-ghost" id="adminLoginClose">Zamknij</button>
+    </div>
+  </div>
+
+  <!-- PANEL ADMINA -->
+  <div id="adminModal" class="modal-bg hidden">
+    <div class="card modal" style="max-height: 92vh; overflow-y: auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0; font-size:18px; color:var(--gold-light);">⚙️ Panel Męża</h2>
+        <button class="btn-ghost btn-sm" id="adminClose">Zamknij</button>
+      </div>
+      <div class="tabs">
+        <button class="btn-gold" id="tabS">🎁 Niespodzianki</button>
+        <button class="btn-ghost" id="tabT">📋 Zadania</button>
+        <button class="btn-ghost" id="tabSet">⚙️ Ustawienia</button>
+      </div>
+      <div id="adminBody"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc,
+      collection, onSnapshot, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAas_9Vovws9jqhORS_az1Yt3AcXErR1F0",
+      authDomain: "aplikacja-382da.firebaseapp.com",
+      projectId: "aplikacja-382da",
+      storageBucket: "aplikacja-382da.firebasestorage.app",
+      messagingSenderId: "1090419065262",
+      appId: "1:1090419065262:web:303ad330aa0e7499df883f",
+      measurementId: "G-CDKN5NQ2WB"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const SUB_CODE = "15081991";
+    const SUB_END = new Date("2027-01-31T23:59:59+01:00").getTime();
+    const STATUS_LABELS = [
+      "Zadanie oczekuje na wysłanie",
+      "Zadanie wysłane",
+      "Zadanie przyjęte do realizacji",
+      "Zadanie zaplanowane w grafiku męża",
+      "Zadanie w trakcie realizacji",
+      "Zadanie wykonane"
+    ];
+    const DEFAULT_WELCOME = `Anetko! Cieszę się, że mogłem przeżyć z Tobą (i z Zosią) kolejny wspólny rok! Już zaraz kolejny Nowy Rok, a w nim nasz (też kolejny) kolejny Nowy Start! Chciałbym, żeby przyniosl ze sobą (i Nowy Rok i Nowy Start) jescze piękniejszy okres w naszym życiu i w naszym małżeństwie - i to mimo tego, że już teraz jestem - i mam nadzieję, że Ty też - naprawdę szczęśliwy! A to dzięki Tobie i naszej kochanej Zosi!`;
+
+    const DEFAULT_SURPRISES = [
+      { id: "s1", order: 1, title: "Niespodzianka 1", unlockAt: "2026-12-28T07:00", message: "", riddle: "", answer: "", voucherUrl: "", voucherData: "", voucherName: "", unwrapped: false },
+      { id: "s2", order: 2, title: "Niespodzianka 2", unlockAt: "2027-01-04T07:00", message: "", riddle: "", answer: "", voucherUrl: "", voucherData: "", voucherName: "", unwrapped: false },
+      { id: "s3", order: 3, title: "Niespodzianka 3", unlockAt: "2027-01-11T07:00", message: "", riddle: "", answer: "", voucherUrl: "", voucherData: "", voucherName: "", unwrapped: false },
+      { id: "s4", order: 4, title: "Niespodzianka 4", unlockAt: "2027-01-18T07:00", message: "", riddle: "", answer: "", voucherUrl: "", voucherData: "", voucherName: "", unwrapped: false },
+      { id: "s5", order: 5, title: "Niespodzianka 5", unlockAt: "2027-01-25T07:00", message: "", riddle: "", answer: "", voucherUrl: "", voucherData: "", voucherName: "", unwrapped: false }
+    ];
+
+    let surprises = [];
+    let currentTask = { text: "", status: 0, reply: "", changeRequested: false, weekKey: getWeekKey() };
+    let settings = { welcomeTitle: "Wesołych Świąt Anetko!", welcomeText: DEFAULT_WELCOME };
+    let activeTab = "s";
+
+    // Śnieg
+    const snowEl = document.getElementById("snow");
+    for (let i = 0; i < 24; i++) {
+      const f = document.createElement("div");
+      f.className = "flake";
+      f.textContent = "❄";
+      f.style.left = Math.random() * 100 + "%";
+      f.style.fontSize = (8 + Math.random() * 12) + "px";
+      f.style.animationDuration = (7 + Math.random() * 10) + "s";
+      f.style.animationDelay = (-Math.random() * 10) + "s";
+      snowEl.appendChild(f);
+    }
+
+    function boomConfetti() {
+      const c = document.getElementById("confetti");
+      c.innerHTML = "";
+      const colors = ["#d4af37", "#f6e29c", "#b22234", "#ffffff", "#2ecc71"];
+      for (let i = 0; i < 55; i++) {
+        const el = document.createElement("div");
+        el.className = "conf";
+        el.style.left = Math.random() * 100 + "%";
+        el.style.background = colors[i % colors.length];
+        el.style.animationDelay = (Math.random() * 0.6) + "s";
+        el.style.animationDuration = (1.6 + Math.random() * 1.4) + "s";
+        c.appendChild(el);
+      }
+      setTimeout(() => c.innerHTML = "", 3600);
+    }
+
+    function getWeekKey() {
+      // Nowy tydzień zaczyna się w niedzielę o 16:00 CET
+      const now = new Date();
+      const pl = new Date(now.toLocaleString("en-US", { timeZone: "Europe/Warsaw" }));
+      if (pl.getDay() === 0 && pl.getHours() >= 16) pl.setDate(pl.getDate() + 1);
+      const day = pl.getDay() === 0 ? 7 : pl.getDay();
+      const mon = new Date(pl);
+      mon.setDate(pl.getDate() - (day - 1));
+      return mon.toISOString().slice(0, 10);
+    }
+
+    function fmtLeft(ms) {
+      if (ms <= 0) return null;
+      const s = Math.floor(ms / 1000);
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      return `${d}d ${String(h).padStart(2,"0")}g ${String(m).padStart(2,"0")}m ${String(sec).padStart(2,"0")}s`;
+    }
+
+    function parsePL(val) {
+      if (!val) return 0;
+      return new Date(val.length === 16 ? val + ":00+01:00" : val).getTime();
+    }
+
+    function showScreen(id) {
+      ["screenCode", "screenWelcome", "screenQuestion", "screenMain"].forEach(x => {
+        document.getElementById(x).classList.toggle("hidden", x !== id);
+      });
+    }
+
+    // Start flow
+    function initFlow() {
+      if (localStorage.getItem("anetka_sub") !== "1") showScreen("screenCode");
+      else if (localStorage.getItem("anetka_q") !== "1") showScreen("screenQuestion");
+      else showScreen("screenMain");
+    }
+
+    document.getElementById("codeBtn").onclick = () => {
+      if (document.getElementById("codeInput").value.trim() === SUB_CODE) {
+        localStorage.setItem("anetka_sub", "1");
+        showScreen("screenWelcome");
+        boomConfetti();
+      } else {
+        document.getElementById("codeErr").textContent = "Nieprawidłowy kod subskrypcji.";
+      }
+    };
+    document.getElementById("welcomeNext").onclick = () => {
+      if (localStorage.getItem("anetka_q") === "1") showScreen("screenMain");
+      else showScreen("screenQuestion");
+    };
+    document.getElementById("qBtn").onclick = () => {
+      if (document.getElementById("qInput").value.trim().toLowerCase() === "jutro") {
+        localStorage.setItem("anetka_q", "1");
+        showScreen("screenMain");
+        boomConfetti();
+      } else {
+        document.getElementById("qErr").textContent = "Spróbuj jeszcze raz 😉";
+      }
+    };
+
+    // 5 tapów w tytuł -> Admin
+    let taps = 0, tapTimer = null;
+    document.querySelectorAll(".appTitleTap").forEach(el => {
+      el.addEventListener("click", () => {
+        taps++;
+        clearTimeout(tapTimer);
+        tapTimer = setTimeout(() => taps = 0, 1400);
+        if (taps >= 5) {
+          taps = 0;
+          if (auth.currentUser) {
+            document.getElementById("adminModal").classList.remove("hidden");
+            renderAdmin();
+          } else {
+            document.getElementById("adminLoginModal").classList.remove("hidden");
+          }
+        }
+      });
+    });
+
+    document.getElementById("adminLoginClose").onclick = () => document.getElementById("adminLoginModal").classList.add("hidden");
+    document.getElementById("adminLoginBtn").onclick = async () => {
+      try {
+        await signInWithEmailAndPassword(auth, document.getElementById("adminEmail").value.trim(), document.getElementById("adminPass").value);
+        document.getElementById("adminLoginModal").classList.add("hidden");
+        document.getElementById("adminLoginErr").textContent = "";
+        await seedIfEmpty();
+        document.getElementById("adminModal").classList.remove("hidden");
+        renderAdmin();
+      } catch (e) {
+        document.getElementById("adminLoginErr").textContent = "Błędny e-mail lub hasło.";
+      }
+    };
+    document.getElementById("adminClose").onclick = () => document.getElementById("adminModal").classList.add("hidden");
+
+    async function seedIfEmpty() {
+      const sSnap = await getDoc(doc(db, "app", "settings"));
+      if (!sSnap.exists()) await setDoc(doc(db, "app", "settings"), settings);
+      if (surprises.length === 0) {
+        for (const s of DEFAULT_SURPRISES) await setDoc(doc(db, "surprises", s.id), s);
+      }
+      const wk = getWeekKey();
+      const tSnap = await getDoc(doc(db, "tasks", wk));
+      if (!tSnap.exists()) await setDoc(doc(db, "tasks", wk), { text: "", status: 0, reply: "", changeRequested: false, weekKey: wk });
+    }
+
+    // Nasłuch Firebase
+    onSnapshot(doc(db, "app", "settings"), snap => {
+      if (snap.exists()) settings = snap.data();
+      document.getElementById("welcomeTitle").textContent = settings.welcomeTitle || "Wesołych Świąt Anetko!";
+      document.getElementById("welcomeText").textContent = settings.welcomeText || DEFAULT_WELCOME;
+    });
+
+    onSnapshot(query(collection(db, "surprises"), orderBy("order")), snap => {
+      surprises = snap.empty ? DEFAULT_SURPRISES : snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderSurprises();
+      if (!document.getElementById("adminModal").classList.contains("hidden") && activeTab === "s") renderAdmin();
+    });
+
+    onSnapshot(doc(db, "tasks", getWeekKey()), snap => {
+      currentTask = snap.exists() ? snap.data() : { text: "", status: 0, reply: "", changeRequested: false, weekKey: getWeekKey() };
+      renderTask();
+      if (!document.getElementById("adminModal").classList.contains("hidden") && activeTab === "t") renderAdmin();
+    });
+
+    // Render niespodzianek
+    function renderSurprises() {
+      const box = document.getElementById("surprisesContainer");
+      box.innerHTML = "";
+      surprises.forEach((s, i) => {
+        const prevUnwrapped = i === 0 || surprises[i - 1].unwrapped;
+        const left = parsePL(s.unlockAt) - Date.now();
+        const card = document.createElement("div");
+        card.className = "card" + (prevUnwrapped && left <= 0 && !s.unwrapped ? " pulse" : "");
+        let body = "";
+        if (!prevUnwrapped) {
+          body = `<p class="muted" style="margin:8px 0 0;">Data odblokowania ujawni się po rozpakowaniu poprzedniej niespodzianki.</p>`;
+        } else if (left > 0 && !s.unwrapped) {
+          body = `<div class="countdown" data-unlock="${s.unlockAt}">${fmtLeft(left)}</div>
+                  <p class="muted" style="margin:0; font-size:12px;">Odblokowanie: ${s.unlockAt.replace("T", " ")}</p>`;
+        } else if (!s.unwrapped) {
+          body = `<div style="margin-top:10px;">
+            ${s.riddle ? `<p class="muted" style="margin:0 0 6px;">❓ ${s.riddle}</p><input id="rid_${s.id}" placeholder="Twoja odpowiedź..." />` : ""}
+            <button class="btn-gold" data-unwrap="${s.id}">🎁 Rozpakuj prezent</button>
+          </div>`;
+        } else {
+          const dl = s.voucherData
+            ? `<a href="${s.voucherData}" download="${s.voucherName || "voucher.pdf"}" style="text-decoration:none;"><button class="btn-gold">📥 Pobierz voucher (PDF)</button></a>`
+            : s.voucherUrl
+              ? `<a href="${s.voucherUrl}" target="_blank" style="text-decoration:none;"><button class="btn-gold">📥 Otwórz voucher</button></a>`
+              : `<p class="muted" style="margin:6px 0 0;">Voucher wkrótce pojawi się tutaj.</p>`;
+          body = `${s.message ? `<p style="margin:10px 0 6px;">${s.message}</p>` : ""}${dl}`;
+        }
+        card.innerHTML = `<div class="surprise-head"><div class="gift-icon">🎁</div><div><h3 style="margin:0; font-size:17px;">${s.title}</h3><span class="muted" style="font-size:12px;">${s.unwrapped ? "Rozpakowano ✨" : prevUnwrapped ? (left <= 0 ? "Gotowe do rozpakowania!" : "Oczekiwanie...") : "Czeka na swoją kolej"}</span></div></div>${body}`;
+        box.appendChild(card);
+      });
+
+      box.querySelectorAll("[data-unwrap]").forEach(btn => {
+        btn.onclick = async () => {
+          const s = surprises.find(x => x.id === btn.dataset.unwrap);
+          if (s.riddle && s.answer) {
+            const val = document.getElementById("rid_" + s.id).value.trim().toLowerCase();
+            if (val !== s.answer.trim().toLowerCase()) { alert("Niepoprawna odpowiedź 😉"); return; }
+          }
+          await updateDoc(doc(db, "surprises", s.id), { unwrapped: true });
+          boomConfetti();
+        };
+      });
+    }
+
+    // Render zadania
+    function renderTask() {
+      const area = document.getElementById("taskArea");
+      if (!currentTask.text) {
+        area.innerHTML = `<textarea id="taskInput" placeholder="Wpisz zadanie dla męża na ten tydzień..."></textarea>
+                          <button class="btn-gold" id="sendTaskBtn">Wyślij zadanie</button>`;
+        document.getElementById("sendTaskBtn").onclick = async () => {
+          const txt = document.getElementById("taskInput").value.trim();
+          if (!txt) return;
+          const wk = getWeekKey();
+          await setDoc(doc(db, "tasks", wk), { text: txt, status: 1, reply: "", changeRequested: false, weekKey: wk });
+          boomConfetti();
+        };
+      } else {
+        area.innerHTML = `<div style="padding:12px; border-radius:12px; background:rgba(255,255,255,0.05); border:1px solid var(--border);">
+            <div style="font-size:15px;">${currentTask.text}</div>
+          </div>
+          ${currentTask.reply ? `<div class="reply-box"><b>Odpowiedź męża:</b> ${currentTask.reply}</div>` : ""}
+          ${currentTask.changeRequested
+            ? `<p class="ok">Prośba o zmianę zadania czeka na zatwierdzenie.</p>`
+            : `<button class="btn-ghost" id="reqChangeBtn">Poproś o zmianę zadania</button>`}`;
+        const rb = document.getElementById("reqChangeBtn");
+        if (rb) rb.onclick = () => updateDoc(doc(db, "tasks", getWeekKey()), { changeRequested: true });
+      }
+      const stBox = document.getElementById("taskStatuses");
+      stBox.innerHTML = STATUS_LABELS.map((lbl, idx) => {
+        const cls = idx < currentTask.status ? "done" : idx === currentTask.status ? "active" : "";
+        return `<div class="status-item ${cls}">${lbl}</div>`;
+      }).join("");
+    }
+
+    // Panel Admina
+    document.getElementById("tabS").onclick = () => { activeTab = "s"; renderAdmin(); };
+    document.getElementById("tabT").onclick = () => { activeTab = "t"; renderAdmin(); };
+    document.getElementById("tabSet").onclick = () => { activeTab = "set"; renderAdmin(); };
+
+    function renderAdmin() {
+      document.getElementById("tabS").className = activeTab === "s" ? "btn-gold" : "btn-ghost";
+      document.getElementById("tabT").className = activeTab === "t" ? "btn-gold" : "btn-ghost";
+      document.getElementById("tabSet").className = activeTab === "set" ? "btn-gold" : "btn-ghost";
+      const b = document.getElementById("adminBody");
+
+      if (activeTab === "s") {
+        b.innerHTML = surprises.map(s => `
+          <div class="card" style="padding:12px;">
+            <input id="at_${s.id}" value="${s.title}" placeholder="Tytuł" />
+            <input id="ad_${s.id}" type="datetime-local" value="${(s.unlockAt || "").slice(0,16)}" />
+            <textarea id="am_${s.id}" placeholder="Wiadomość po rozpakowaniu">${s.message || ""}</textarea>
+            <input id="ar_${s.id}" value="${s.riddle || ""}" placeholder="Opcjonalna zagadka" />
+            <input id="aa_${s.id}" value="${s.answer || ""}" placeholder="Odpowiedź na zagadkę" />
+            <input id="au_${s.id}" value="${s.voucherUrl || ""}" placeholder="Link do vouchera (np. Dysk Google)" />
+            <input id="af_${s.id}" type="file" accept="application/pdf" />
+            ${s.voucherName ? `<div class="ok">Wgrany PDF: ${s.voucherName}</div>` : ""}
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn-gold btn-sm" data-save="${s.id}">Zapisz</button>
+              <button class="btn-ghost btn-sm" data-now="${s.id}">Odblokuj teraz</button>
+              <button class="btn-ghost btn-sm" data-lock="${s.id}">Zapieczętuj</button>
+            </div>
+          </div>`).join("") + `<button class="btn-gold" id="addSurpriseBtn">+ Dodaj niespodziankę</button>`;
+
+        b.querySelectorAll("[data-save]").forEach(btn => btn.onclick = async () => {
+          const id = btn.dataset.save;
+          const upd = {
+            title: document.getElementById("at_" + id).value,
+            unlockAt: document.getElementById("ad_" + id).value,
+            message: document.getElementById("am_" + id).value,
+            riddle: document.getElementById("ar_" + id).value,
+            answer: document.getElementById("aa_" + id).value,
+            voucherUrl: document.getElementById("au_" + id).value
+          };
+          const file = document.getElementById("af_" + id).files[0];
+          if (file) {
+            if (file.size > 700000) { alert("Plik PDF jest za duży (max ~700 KB). Wklej link z Dysku Google."); return; }
+            upd.voucherData = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
+            upd.voucherName = file.name;
+          }
+          await updateDoc(doc(db, "surprises", id), upd);
+          alert("Zapisano!");
+        });
+        b.querySelectorAll("[data-now]").forEach(btn => btn.onclick = () => updateDoc(doc(db, "surprises", btn.dataset.now), { unlockAt: new Date(Date.now() - 60000).toISOString().slice(0,16) }));
+        b.querySelectorAll("[data-lock]").forEach(btn => btn.onclick = () => updateDoc(doc(db, "surprises", btn.dataset.lock), { unwrapped: false }));
+        document.getElementById("addSurpriseBtn").onclick = async () => {
+          const n = surprises.length + 1;
+          await setDoc(doc(db, "surprises", "s" + Date.now()), { order: n, title: "Niespodzianka " + n, unlockAt: "2027-02-01T07:00", message: "", riddle: "", answer: "", voucherUrl: "", voucherData: "", voucherName: "", unwrapped: false });
+        };
+      } else if (activeTab === "t") {
+        b.innerHTML = `<div class="card" style="padding:12px;">
+          <div class="muted">Aktualne zadanie (${getWeekKey()}):</div>
+          <p style="margin:6px 0;"><b>${currentTask.text || "Brak — czeka na wysłanie"}</b></p>
+          ${currentTask.changeRequested ? `<button class="btn-red" id="approveChg">Zatwierdź zmianę (wyczyść pole)</button>` : ""}
+          <label class="muted" style="display:block; margin-top:10px;">Status:</label>
+          <select id="admStatus">${STATUS_LABELS.map((l, i) => `<option value="${i}" ${i === currentTask.status ? "selected" : ""}>${l}</option>`).join("")}</select>
+          <textarea id="admReply" placeholder="Twoja odpowiedź widoczna pod zadaniem">${currentTask.reply || ""}</textarea>
+          <button class="btn-gold" id="admSaveTask">Zapisz status i odpowiedź</button>
+          <button class="btn-ghost" id="admResetTask">Ręcznie zresetuj zadanie</button>
+        </div>`;
+        const ac = document.getElementById("approveChg");
+        if (ac) ac.onclick = () => setDoc(doc(db, "tasks", getWeekKey()), { text: "", status: 0, reply: "", changeRequested: false, weekKey: getWeekKey() });
+        document.getElementById("admSaveTask").onclick = async () => {
+          await setDoc(doc(db, "tasks", getWeekKey()), {
+            ...currentTask, status: Number(document.getElementById("admStatus").value),
+            reply: document.getElementById("admReply").value, weekKey: getWeekKey()
+          });
+          alert("Zaktualizowano!");
+        };
+        document.getElementById("admResetTask").onclick = () => setDoc(doc(db, "tasks", getWeekKey()), { text: "", status: 0, reply: "", changeRequested: false, weekKey: getWeekKey() });
+      } else {
+        b.innerHTML = `<div class="card" style="padding:12px;">
+          <input id="setWT" value="${settings.welcomeTitle || ""}" placeholder="Tytuł powitalny" />
+          <textarea id="setW" style="min-height:140px;">${settings.welcomeText || ""}</textarea>
+          <button class="btn-gold" id="setSave">Zapisz teksty</button>
+          <button class="btn-ghost" id="testStart">Przetestuj ekran startowy od nowa</button>
+          <button class="btn-ghost" id="admLogout">Wyloguj z Panelu Męża</button>
+        </div>`;
+        document.getElementById("setSave").onclick = async () => {
+          await setDoc(doc(db, "app", "settings"), { welcomeTitle: document.getElementById("setWT").value, welcomeText: document.getElementById("setW").value });
+          alert("Zapisano!");
+        };
+        document.getElementById("testStart").onclick = () => {
+          localStorage.removeItem("anetka_sub"); localStorage.removeItem("anetka_q");
+          document.getElementById("adminModal").classList.add("hidden"); initFlow();
+        };
+        document.getElementById("admLogout").onclick = async () => {
+          await signOut(auth); document.getElementById("adminModal").classList.add("hidden");
+        };
+      }
+    }
+
+    // Liczniki co sekundę
+    setInterval(() => {
+      document.getElementById("subCountdown").textContent = fmtLeft(SUB_END - Date.now()) || "Subskrypcja wygasła";
+      document.querySelectorAll("[data-unlock]").forEach(el => {
+        const left = parsePL(el.dataset.unlock) - Date.now();
+        if (left <= 0) renderSurprises();
+        else el.textContent = fmtLeft(left);
+      });
+    }, 1000);
+
+    initFlow();
+  </script>
+</body>
+</html>
